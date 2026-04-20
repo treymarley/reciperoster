@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Group G | Recipe Roster</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <nav class="navbar">
+<div class="logo-wrap">
+  <div class="logo-mark" aria-hidden="true">
+    <svg viewBox="0 0 64 64" class="logo-svg" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#7c5cff"/>
+          <stop offset="100%" stop-color="#1ed760"/>
+        </linearGradient>
+      </defs>
+
+      <rect x="6" y="6" width="52" height="52" rx="16" fill="url(#logoGradient)"/>
+
+      <path d="M22 20h20c3.3 0 6 2.7 6 6v16c0 1.7-1.3 3-3 3H25c-1.7 0-3-1.3-3-3V20z"
+            fill="rgba(255,255,255,0.18)"/>
+
+      <path d="M24 18h16c4.4 0 8 3.6 8 8v17c0 1.7-1.3 3-3 3H24c-1.7 0-3-1.3-3-3V21c0-1.7 1.3-3 3-3z"
+            fill="#0d1117"/>
+
+      <path d="M27 25h15c2.2 0 4 1.8 4 4v11c0 1.1-.9 2-2 2H27c-1.1 0-2-.9-2-2V27c0-1.1.9-2 2-2z"
+            fill="rgba(255,255,255,0.06)"/>
+
+      <circle cx="32" cy="33.5" r="5.5" fill="url(#logoGradient)"/>
+      <path d="M32 27.5v12M26 33.5h12" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <div class="logo-text">
+    <strong>Group G</strong>
+    <span>Recipe Roster: Build your personal recipe collection</span>
+  </div>
+</div>
+
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="chefs.html">Featured Chefs</a>
+      </div>
+    </nav>
+
+    <section class="home-hero">
+      <div class="home-hero-overlay">
+        <p class="hero-kicker">Personal Cookbook</p>
+        <h1 class="hero-title">Recipe Roster</h1>
+        <p class="hero-subtitle">
+          Add, edit, organize, and revisit your favorite recipes in one sleek library.
+        </p>
+      </div>
+    </section>
+
+    <section class="home-layout">
+      <div class="form-card">
+        <h2 class="card-title">Add or edit a recipe</h2>
+        <p class="card-subtitle">Use the form below to create a new recipe or update an existing one.</p>
+
+        <form id="recipeForm">
+          <input type="hidden" id="recipeId">
+          <input type="text" id="title" placeholder="Recipe title" required>
+          <input type="text" id="category" placeholder="Category" required>
+          <textarea id="ingredients" placeholder="Ingredients" required></textarea>
+          <textarea id="instructions" placeholder="Instructions" required></textarea>
+          <button class="primary-btn" type="submit" id="saveButton">Save Recipe</button>
+        </form>
+      </div>
+
+      <section class="recipes-panel" id="recipesPanel">
+        <div class="panel-header">
+          <div>
+            <h2>Recipe Library</h2>
+            <p>Your saved recipes appear here in premium cards.</p>
+          </div>
+        </div>
+
+        <div id="recipes"></div>
+      </section>
+    </section>
+  </div>
+
+  <script>
+    function renderRecipes(data) {
+      const container = document.getElementById('recipes');
+      container.innerHTML = '';
+
+      if (data.length === 0) {
+        container.innerHTML = '<div class="empty-state">No recipes yet. Add your first one above.</div>';
+        return;
+      }
+
+      data.forEach(recipe => {
+        const div = document.createElement('div');
+        div.className = 'recipe-card';
+        div.innerHTML = `
+          <h3>${recipe.title}</h3>
+          <div class="recipe-meta">${recipe.category}</div>
+          <p><strong>Ingredients:</strong><br>${recipe.ingredients}</p>
+          <p><strong>Instructions:</strong><br>${recipe.instructions}</p>
+          <div class="card-actions">
+            <button class="primary-btn small-btn" onclick="editRecipe(${recipe.id}, '${escapeSingleQuotes(recipe.title)}', '${escapeSingleQuotes(recipe.category)}', '${escapeSingleQuotes(recipe.ingredients)}', '${escapeSingleQuotes(recipe.instructions)}')">Edit</button>
+            <button class="delete-btn" onclick="deleteRecipe(${recipe.id})">Delete</button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function escapeSingleQuotes(text) {
+      return String(text)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\n/g, "\\n")
+        .replace(/\r/g, '');
+    }
+
+    function loadRecipes() {
+      fetch('/api/recipes')
+        .then(res => res.json())
+        .then(data => renderRecipes(data));
+    }
+
+    function editRecipe(id, title, category, ingredients, instructions) {
+      document.getElementById('recipeId').value = id;
+      document.getElementById('title').value = title;
+      document.getElementById('category').value = category;
+      document.getElementById('ingredients').value = ingredients;
+      document.getElementById('instructions').value = instructions;
+      document.getElementById('saveButton').textContent = 'Update Recipe';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('recipeForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const recipeId = document.getElementById('recipeId').value;
+
+      const recipe = {
+        title: document.getElementById('title').value,
+        category: document.getElementById('category').value,
+        ingredients: document.getElementById('ingredients').value,
+        instructions: document.getElementById('instructions').value
+      };
+
+      const url = recipeId ? `/api/recipes/${recipeId}` : '/api/recipes';
+      const method = recipeId ? 'PUT' : 'POST';
+
+      fetch(url, {
+        method: method,
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(recipe)
+      })
+      .then(() => {
+        document.getElementById('recipeForm').reset();
+        document.getElementById('recipeId').value = '';
+        document.getElementById('saveButton').textContent = 'Save Recipe';
+        loadRecipes();
+      });
+    });
+
+    function deleteRecipe(id) {
+      fetch(`/api/recipes/${id}`, {
+        method: 'DELETE'
+      })
+      .then(() => loadRecipes());
+    }
+
+    loadRecipes();
+  </script>
+</body>
+</html>
